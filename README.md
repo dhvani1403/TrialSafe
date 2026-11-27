@@ -1,30 +1,26 @@
 # TrialMatch
 
-**Find clinical trials you might qualify for, with every eligibility rule read and explained.**
-
 [![CI](https://github.com/dhvani1403/TrialSafe/actions/workflows/ci.yml/badge.svg)](https://github.com/dhvani1403/TrialSafe/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![Postgres](https://img.shields.io/badge/Postgres-pgvector-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-Patients struggle to find trials because eligibility criteria are long, technical free text. TrialMatch takes a short health profile (or a description in your own words), finds open US studies, checks each study's eligibility rules against the profile, ranks the studies, and explains every match: what you meet, what conflicts, and what to ask your doctor.
+I built TrialMatch to help patients find clinical trials they might qualify for. Eligibility criteria are long, technical free text, which makes trials hard to search. TrialMatch takes a short health profile, or a description in your own words, finds open US studies and checks each study's eligibility rules against the profile. It then ranks the studies and explains each match: what you meet, what conflicts, and what to ask your doctor.
 
-> ⚠️ **Not medical advice.** TrialMatch is a research prototype built on public ClinicalTrials.gov listings. It can be wrong. Only a study team can confirm eligibility.
+> Not medical advice. TrialMatch is a research prototype built on public ClinicalTrials.gov listings. It can be wrong. Only a study team can confirm eligibility.
 
 ![Results with map](docs/screenshots/results.png)
 
-| | |
-|---|---|
-| ![Annotated eligibility criteria](docs/screenshots/trial.png) | ![Accuracy and fairness dashboard](docs/screenshots/insights.png) |
+![Annotated eligibility criteria for one study](docs/screenshots/trial.png)
 
 ### At a glance
 
-- **About 2,600 open US trials and 79,000 sites**, ingested from ClinicalTrials.gov on a schedule.
-- **LLM rule reading.** An LLM turns eligibility text into checkable rules: F1 0.93, against 0.88 for a rule-based parser, on a preliminary set of 139 lines.
-- **Learning-to-rank tested on real patients.** On the TREC 2021 Clinical Trials benchmark (75 expert-judged patients), NDCG@10 rose from 0.42 to 0.53 once the ranker was also trained on real labels.
-- **Guarded AI explanations.** Each AI explanation is checked against the rule results: no eligibility claims, no contradictions, and no missing conflicts.
-- **Fairness audit.** Rural towns can reach about 6% as many trials as large cities.
+- About 2,600 open US trials and 79,000 sites, ingested from ClinicalTrials.gov on a schedule.
+- An LLM turns eligibility text into checkable rules. On a preliminary set of 139 lines it scores F1 0.93, against 0.88 for a rule-based parser.
+- On the TREC 2021 Clinical Trials benchmark (75 expert-judged patients), NDCG@10 rose from 0.42 to 0.53 once I also trained the ranker on real labels.
+- I check each AI explanation against the rule results, so it can't claim eligibility, contradict a rule or leave out a conflict.
+- In the fairness audit, rural towns can reach about 6% as many trials as large cities.
 
 ### Tech stack
 
@@ -39,27 +35,27 @@ Patients struggle to find trials because eligibility criteria are long, technica
 
 ## Features
 
-**For patients**
-- **Guided intake:** condition search with suggestions, age and sex, location with travel radius, and optional health details. Skipped questions are treated as unknown, never as "no".
-- **Describe it in your own words:** free text is turned into a pre-filled profile (age, sex, conditions, history, with negation such as "I don't smoke").
-- **Ranked results with a map:** a match score and verdict per study, the reasons for and against, nearest sites, filters, and a transparent "we left out 113 studies farther than 60 mi" note.
-- **Annotated criteria:** each eligibility rule in the study's own words, highlighted as meets / conflicts / check / study team checks, with our reading beside it.
-- **Plain-language explanation:** an AI summary checked by guardrails, labelled as AI-written, with a template fallback.
-- **Saved studies and a printable summary:** a one-page "studies to discuss with my doctor" PDF, with conflicts, sites, contacts and questions.
-- **Similar studies:** nearest neighbours in the embedding space.
-- **Privacy:** the profile stays in the browser tab, and saved studies stay in the browser.
+### For patients
 
-**Under the hood**
-- **Data:** scheduled ingestion from the ClinicalTrials.gov v2 API into Postgres: about 2,600 open US trials across 26 conditions, with about 79,000 geocoded sites.
-- **Rule reading:** eligibility text is split into lines and mapped onto a shared vocabulary of 40 concepts, with polarity, thresholds and timeframes.
-  - A rule-based parser (with NegEx-style negation) is the baseline and fallback.
-  - A free OpenRouter LLM re-reads the busiest trials.
-- **Retrieval:** Postgres full-text search plus pgvector cosine search, fused with reciprocal rank fusion.
-- **Ranking:** a gradient-boosted model over 23 query–trial features, trained on synthetic patients plus 75 expert-judged TREC patients.
-- **Guardrails:** each AI explanation is checked against the rule check it was written from.
-- **Evaluation:** parsing accuracy, a real-patient benchmark (TREC), synthetic ranking, explanation faithfulness, and a fairness audit, all shown in the app at `/insights`.
-- **Gold-standard tool:** `/annotate` for reviewing and correcting labels. Once 30 lines are verified, the evaluation switches to them automatically.
-- **Ops:** Docker Compose (pgvector, API, worker, web), GitHub Actions CI, an LLM quota guard, and a log of every LLM call.
+- Guided intake: condition search with suggestions, age and sex, location with a travel radius, and optional health details. A skipped question counts as unknown, not as "no".
+- You can also describe your situation in your own words, and TrialMatch turns it into a pre-filled profile (age, sex, conditions and history, including negations such as "I don't smoke").
+- Results come ranked, with a map: a match score and verdict per study, the reasons for and against, the nearest sites, filters, and a note such as "we left out 113 studies farther than 60 mi".
+- Each study shows its eligibility rules in its own words, marked as meets, conflicts, check, or study team checks, with my reading beside each one.
+- An AI-written plain-language explanation, labelled as such and checked by guardrails, with a template fallback.
+- Saved studies and a one-page "studies to discuss with my doctor" PDF, with conflicts, sites, contacts and questions.
+- Similar studies, found as nearest neighbours in the embedding space.
+- The profile stays in the browser tab, and saved studies stay in the browser.
+
+### Under the hood
+
+- A scheduled job ingests the ClinicalTrials.gov v2 API into Postgres: about 2,600 open US trials across 26 conditions, with about 79,000 geocoded sites.
+- I split eligibility text into lines and map each line onto a shared vocabulary of 40 concepts, with polarity, thresholds and timeframes. A rule-based parser with NegEx-style negation is the baseline and fallback, and a free OpenRouter LLM re-reads the busiest trials.
+- Retrieval combines Postgres full-text search and pgvector cosine search with reciprocal rank fusion.
+- A gradient-boosted model ranks trials on 23 query–trial features. I train it on synthetic patients plus the 75 expert-judged TREC patients.
+- Guardrails check each AI explanation against the rule check it was written from.
+- The app shows every evaluation at `/insights`: parsing accuracy, the TREC benchmark, synthetic ranking, explanation faithfulness and the fairness audit.
+- `/annotate` is a tool for reviewing and correcting gold labels. Once 30 lines are verified, the evaluation switches to them automatically.
+- Docker Compose runs pgvector, the API, a worker and the web app, with GitHub Actions CI, an LLM quota guard and a log of every LLM call.
 
 ## Results
 
@@ -69,11 +65,11 @@ Patients struggle to find trials because eligibility criteria are long, technica
 
 | | Rule-based | LLM (Nemotron 3.5 Super, free) |
 |---|---|---|
-| F1 | 0.882 | **0.931** |
-| Precision | 0.863 | **0.896** |
-| Recall | 0.902 | **0.970** |
-| Operator / threshold accuracy | **0.954** | 0.941 |
-| False alarms on lines with no rule | **29%** | 42% |
+| F1 | 0.882 | 0.931 |
+| Precision | 0.863 | 0.896 |
+| Recall | 0.902 | 0.970 |
+| Operator / threshold accuracy | 0.954 | 0.941 |
+| False alarms on lines with no rule | 29% | 42% |
 
 The minimum age read from the free text agrees with the registry's structured age field for 93% of trials.
 
@@ -89,17 +85,17 @@ The benchmark has 75 patient notes with expert judgements on about 35,000 patien
 | Hybrid RRF | 0.453 | 0.341 | 0.548 |
 | Heuristic (condition × eligibility) | 0.432 | 0.352 | 0.553 |
 | GBDT, synthetic labels only | 0.416 | 0.345 | 0.541 |
-| GBDT, TREC labels only (5-fold CV) | **0.535** | 0.439 | **0.622** |
-| **GBDT, synthetic + TREC (production, 5-fold CV)** | 0.529 | **0.451** | 0.599 |
+| GBDT, TREC labels only (5-fold CV) | 0.535 | 0.439 | 0.622 |
+| GBDT, synthetic + TREC (production, 5-fold CV) | 0.529 | 0.451 | 0.599 |
 
 Cross-validation folds are split by patient, so no model is scored on a patient it was trained on.
 
-**Eligibility check alone** (11,587 pairs judged relevant):
-- The eligibility score separates eligible from excluded with an **AUC of 0.58**.
-- Studies flagged "probably not a fit" were truly excluded **72%** of the time, against a 52% base rate.
+On the eligibility check alone (11,587 pairs judged relevant):
+- The eligibility score separates eligible from excluded with an AUC of 0.58.
+- Studies flagged "probably not a fit" were truly excluded 72% of the time, against a 52% base rate.
 - The flags catch 46% of excluded pairs.
 
-The main lesson: a ranker trained only on synthetic patients **didn't transfer** to real ones; it scored below plain hybrid search. The production ranker is now trained on synthetic patients (which teach distance and eligibility, since TREC has no locations) plus all TREC judgements, which raises NDCG@10 on held-out real patients from 0.42 to 0.53.
+The main thing I learned here is that a ranker trained only on synthetic patients didn't transfer to real ones. It scored below plain hybrid search. So I now train the production ranker on synthetic patients, which teach distance and eligibility because TREC has no locations, plus all the TREC judgements. That raises NDCG@10 on held-out real patients from 0.42 to 0.53.
 
 ### 3. Ranking on synthetic patients
 
@@ -111,21 +107,21 @@ The main lesson: a ranker trained only on synthetic patients **didn't transfer**
 | Semantic (embeddings) | 0.404 | 0.181 | 0.275 |
 | Hybrid RRF | 0.429 | 0.179 | 0.287 |
 | Heuristic (condition × eligibility × distance) | 0.713 | 0.366 | 0.787 |
-| **Learned GBDT (synthetic only)** | **0.773** | **0.468** | **0.817** |
+| Learned GBDT (synthetic only) | 0.773 | 0.468 | 0.817 |
 
 ### 4. AI explanations
 
 10 explanations were audited against the rule check. Lower is better for every row.
 
-| Share of explanations that… | AI as written | **AI + guardrail** | Template |
+| Share of explanations that… | AI as written | AI + guardrail | Template |
 |---|---|---|---|
-| Claim eligibility or advise enrolling | 0% | **0%** | 0% |
-| List a conflict as a reason it fits | 0% | **0%** | 0% |
-| Call something unclear that you answered | 0% | **0%** | 10% |
-| Leave out a detected conflict | 10% | **0%** | 20% |
-| Reading grade (Flesch-Kincaid) | 8.8 | **8.8** | 10.2 |
+| Claim eligibility or advise enrolling | 0% | 0% | 0% |
+| List a conflict as a reason it fits | 0% | 0% | 0% |
+| Call something unclear that you answered | 0% | 0% | 10% |
+| Leave out a detected conflict | 10% | 0% | 20% |
+| Reading grade (Flesch-Kincaid) | 8.8 | 8.8 | 10.2 |
 
-Building this audit surfaced two real bugs, both fixed:
+Building this audit turned up two bugs, which I fixed:
 - Reason text said "you didn't report it" when the patient had answered no, which the model then echoed as "unclear".
 - The concept reader didn't recognise the phrase "heart disease".
 
@@ -133,7 +129,7 @@ Building this audit surfaced two real bugs, both fixed:
 
 The audit counts studies reachable within 100 miles over 10 conditions × 6 age bands × 2 sexes × 19 US locations.
 
-- **Large cities 24.9 → small cities 7.5 → rural towns 1.4** reachable studies. Rural reference towns get about 6% of what cities get.
+- Large cities 24.9 → small cities 7.5 → rural towns 1.4 reachable studies. Rural reference towns get about 6% of what cities get.
 - The Midwest reference locations get 35% of the best-served region (Northeast).
 - People aged 85+ get 81% of the matches of 50–64 year olds. 44% of depression trials and 42% of asthma trials exclude people over 75.
 
@@ -141,11 +137,7 @@ The audit counts studies reachable within 100 miles over 10 conditions × 6 age 
 
 ![System architecture](docs/diagrams/architecture.png)
 
-![How a search works](docs/diagrams/match-pipeline.png)
-
-![From fine print to checkable rules](docs/diagrams/rule-parsing.png)
-
-The diagram sources are SVG files in [`docs/diagrams/`](docs/diagrams/).
+Two more diagrams, [how a search works](docs/diagrams/match-pipeline.png) and [how fine print becomes checkable rules](docs/diagrams/rule-parsing.png), are in [`docs/diagrams/`](docs/diagrams/) with their SVG sources.
 
 ## Running it locally
 
