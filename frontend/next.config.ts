@@ -15,8 +15,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // The browser only talks to this origin; the FastAPI service stays private.
+  // The browser only talks to this origin. Locally and in Docker, Next.js proxies
+  // /api to FastAPI. On Vercel, the top-level rewrite in vercel.json sends /api
+  // straight to the backend service, so this proxy is skipped there.
   async rewrites() {
+    if (process.env.VERCEL) return [];
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];
   },
 };

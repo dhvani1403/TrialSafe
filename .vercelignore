@@ -1,0 +1,14 @@
+# Only what the deployed app needs. Benchmarks, training pairs and test data stay local.
+backend/artifacts/bench
+backend/artifacts/*_pairs.json
+backend/artifacts/ranker_synthetic.joblib
+backend/data/trec
+backend/tests
+docs
+**/node_modules
+**/.next
+**/.venv*
+**/__pycache__
+.env
+**/.env
+.playwright-mcp

@@ -57,14 +57,18 @@ export function Insights() {
           studies, and who ends up with fewer options.
         </p>
         <nav aria-label="Sections" className="mt-6 flex flex-wrap gap-2 text-sm">
-          {[
-            ["#parsing", "Reading rules"],
-            ["#benchmark", "Real patients (TREC)"],
-            ["#ranking", "Ranking"],
-            ["#explanations", "AI explanations"],
-            ["#fairness", "Fairness"],
-            ["#data", "Data"],
-          ].map(([h, l]) => (
+          {(
+            [
+              ["#parsing", "Reading rules", parsing],
+              ["#benchmark", "Real patients (TREC)", trec],
+              ["#ranking", "Ranking", ranking],
+              ["#explanations", "AI explanations", explanations],
+              ["#fairness", "Fairness", fairness],
+              ["#data", "Data", true],
+            ] as [string, string, unknown][]
+          )
+            .filter(([, , shown]) => shown)
+            .map(([h, l]) => (
             <a key={h} href={h} className="rounded-full border border-rule px-3 py-1 hover:border-ink-3">
               {l}
             </a>

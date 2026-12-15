@@ -32,3 +32,5 @@ backend/data/trec/*.txt
 backend/data/trec/*.xml
 backend/artifacts/bench/
 backend/artifacts/*_pairs.json
+.vercel
+.env*
